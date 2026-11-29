@@ -2,7 +2,7 @@
 import pytest
 from conftest import (
     hosts_in, host_of, host_named, name_of, shares_host, address_of, listening_on_all_interfaces,
-    get_json, wait_for, admin_query, MIARECWEB_PYTHON, MIARECWEB_VERSION,
+    get_json, wait_for, admin_query, apache_service, is_ubuntu, MIARECWEB_PYTHON, MIARECWEB_VERSION,
 )
 
 testinfra_hosts = hosts_in('web')
@@ -56,7 +56,7 @@ def other_hosts():
 
 
 def test_service(host):
-    s = host.service("apache2")
+    s = host.service(apache_service(host))
     assert s.is_enabled
     assert s.is_running
 
@@ -68,11 +68,12 @@ def test_listening(host):
 
 def test_apache_in_miarec_group(host):
     """Apache processes run with the miarec group, so they can read the MiaRec files of that group."""
+    apache_user = "www-data" if is_ubuntu(host) else "apache"
     # The running processes get the group only after Apache restarts.
-    result = host.run("ps -u www-data -o supgrp:256=")
-    assert result.rc == 0, "No www-data process is running"
+    result = host.run("ps -u %s -o supgrp:256=", apache_user)
+    assert result.rc == 0, f"No {apache_user} process is running"
     for groups in result.stdout.splitlines():
-        assert "miarec" in groups.split(","), f"A www-data process runs without the miarec group: {groups}"
+        assert "miarec" in groups.split(","), f"An {apache_user} process runs without the miarec group: {groups}"
 
 
 def test_version(host):

@@ -4,8 +4,8 @@
 # Molecule merges .config/molecule/config.yml into this file. It holds the
 # settings that every scenario shares.
 platforms:
-  - name: ansible-miarec-v2-default
-    image: ghcr.io/miarec/ubuntu2404-systemd:latest
+  - name: ansible-miarec-v2-${MOLECULE_DISTRO:-ubuntu2404}
+    image: ghcr.io/miarec/${MOLECULE_DISTRO:-ubuntu2404}-systemd:latest
     groups:
       - db
       - redis

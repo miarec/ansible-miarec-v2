@@ -21,6 +21,7 @@ runner = testinfra.utils.ansible_runner.AnsibleRunner(os.environ['MOLECULE_INVEN
 
 MIARECWEB_VERSION = os.environ.get("MIARECWEB_VERSION")
 MIAREC_VERSION = os.environ.get("MIAREC_VERSION")
+POSTGRESQL_VERSION = os.environ.get("POSTGRESQL_VERSION")
 
 DB_NAME = "miarecdb"
 DB_USER = "miarec"
@@ -101,8 +102,8 @@ def address_of(host, group):
 
 
 def hostname(host):
-    """Return the kernel hostname."""
-    return host.check_output("hostname")
+    """Return the kernel hostname. The RHEL images have no hostname command."""
+    return host.file("/proc/sys/kernel/hostname").content_string.strip()
 
 
 # ---------------------------------------------------------------------------
@@ -145,6 +146,22 @@ def run_as(host, user, command):
     if user == "root":
         return host.run(f"cd /tmp && {command}")
     return host.run("cd /tmp && su -s /bin/sh %s -c %s", user, command)
+
+
+def is_ubuntu(host):
+    return host.system_info.distribution == "ubuntu"
+
+
+def apache_service(host):
+    return "apache2" if is_ubuntu(host) else "httpd"
+
+
+def postgresql_service(host):
+    return "postgresql" if is_ubuntu(host) else f"postgresql-{POSTGRESQL_VERSION}"
+
+
+def redis_service(host):
+    return "redis-server" if is_ubuntu(host) else "redis"
 
 
 # ---------------------------------------------------------------------------

@@ -5,16 +5,17 @@ The connection test runs the client on a MiaRec Web host.
 import pytest
 from conftest import (
     hosts_in, shares_host, has_remote_clients, is_listening, listening_on_all_interfaces,
-    miarecweb_client, redis_ping, PGBOUNCER_PORT, POSTGRESQL_PORT, REDIS_PORT,
+    miarecweb_client, redis_ping, redis_service, PGBOUNCER_PORT, POSTGRESQL_PORT, REDIS_PORT,
 )
 
 testinfra_hosts = hosts_in('redis')
 
 
 def test_service(host):
-    s = host.service("redis-server")
-    assert s.is_enabled, "Service redis-server is not enabled"
-    assert s.is_running, "Service redis-server is not running"
+    service = redis_service(host)
+    s = host.service(service)
+    assert s.is_enabled, f"Service {service} is not enabled"
+    assert s.is_running, f"Service {service} is not running"
 
 
 def test_listening(host):

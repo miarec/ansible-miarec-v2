@@ -4,7 +4,7 @@ test_web.py calls the Celery health probe of MiaRec Web, which sends a task
 and checks that a worker runs it.
 """
 import pytest
-from conftest import hosts_in, shares_host, process_owners, listening_on_all_interfaces
+from conftest import hosts_in, shares_host, process_owners, listening_on_all_interfaces, apache_service
 
 testinfra_hosts = hosts_in('celery')
 
@@ -25,5 +25,6 @@ def test_no_apache(host):
     """Apache runs on the web host in the decoupled scenario."""
     if shares_host(host, "web"):
         pytest.skip("Apache runs on this host")
-    assert host.run("ps -C apache2").rc != 0, "apache2 must not run on the Celery host"
+    apache = apache_service(host)
+    assert host.run("ps -C %s", apache).rc != 0, f"{apache} must not run on the Celery host"
     assert not listening_on_all_interfaces(host, 80)

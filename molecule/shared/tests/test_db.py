@@ -6,14 +6,14 @@ connect to the same port.
 import pytest
 from conftest import (
     hosts_in, shares_host, has_remote_clients, is_listening, listening_on_all_interfaces,
-    miarecweb_client, db_query, PGBOUNCER_PORT, POSTGRESQL_PORT, REDIS_PORT,
+    miarecweb_client, db_query, postgresql_service, PGBOUNCER_PORT, POSTGRESQL_PORT, REDIS_PORT,
 )
 
 testinfra_hosts = hosts_in('db')
 
 
 def test_service(host):
-    for service in ["postgresql", "pgbouncer"]:
+    for service in [postgresql_service(host), "pgbouncer"]:
         s = host.service(service)
         assert s.is_enabled, f"Service {service} is not enabled"
         assert s.is_running, f"Service {service} is not running"

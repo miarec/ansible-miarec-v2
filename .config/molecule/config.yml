@@ -23,6 +23,8 @@ driver:
 
 provisioner:
   name: ansible
+  playbooks:
+    prepare: ../shared/prepare.yml
   options:
     # The first two are the default of Molecule. Let's Encrypt cannot issue a
     # certificate for a container.
@@ -44,6 +46,7 @@ provisioner:
     MIARECWEB_VERSION: ${MOLECULE_MIARECWEB_VERSION:-"2026.8.24.1214"}
     MIAREC_VERSION: ${MOLECULE_MIAREC_VERSION:-"2026.11.15.0"}
     MIAREC_LIVEMON_VERSION: ${MOLECULE_MIAREC_LIVEMON_VERSION:-"0.1.0.183"}
+    POSTGRESQL_VERSION: ${MOLECULE_POSTGRESQL_VERSION:-"15"}
 
 verifier:
   name: testinfra

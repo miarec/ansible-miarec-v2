@@ -11,12 +11,12 @@
 # settings that every scenario shares.
 platforms:
   - &platform
-    name: ansible-miarec-v2-dec-db
+    name: ansible-miarec-v2-dec-db-${MOLECULE_DISTRO:-ubuntu2404}
     groups:
       - db
-    image: ghcr.io/miarec/ubuntu2404-systemd:latest
+    image: ghcr.io/miarec/${MOLECULE_DISTRO:-ubuntu2404}-systemd:latest
     networks:
-      - name: ansible-miarec-v2-dec
+      - name: ansible-miarec-v2-dec-${MOLECULE_DISTRO:-ubuntu2404}
     # Run the CMD of the image, which starts systemd.
     override_command: false
     volumes:
@@ -27,24 +27,24 @@ platforms:
     keep_volumes: false
 
   - <<: *platform
-    name: ansible-miarec-v2-dec-redis
+    name: ansible-miarec-v2-dec-redis-${MOLECULE_DISTRO:-ubuntu2404}
     groups:
       - redis
 
   - <<: *platform
-    name: ansible-miarec-v2-dec-web
+    name: ansible-miarec-v2-dec-web-${MOLECULE_DISTRO:-ubuntu2404}
     groups:
       - web
       - livemon
 
   - <<: *platform
-    name: ansible-miarec-v2-dec-celery
+    name: ansible-miarec-v2-dec-celery-${MOLECULE_DISTRO:-ubuntu2404}
     groups:
       - celery
       - celerybeat
 
   - <<: *platform
-    name: ansible-miarec-v2-dec-rec
+    name: ansible-miarec-v2-dec-rec-${MOLECULE_DISTRO:-ubuntu2404}
     groups:
       - recorder
 
