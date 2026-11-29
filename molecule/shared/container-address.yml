@@ -1,0 +1,12 @@
+---
+# Decoupled scenario: each container has one interface, on the scenario
+# network. The playbooks use private_ip_address to connect the components and
+# to allow-list the peers in pg_hba.conf, pgbouncer.ini, and the recorder REST
+# API.
+- name: Set the container address
+  hosts: all
+
+  tasks:
+    - name: Set private_ip_address
+      set_fact:
+        private_ip_address: "{{ ansible_facts['default_ipv4']['address'] }}"

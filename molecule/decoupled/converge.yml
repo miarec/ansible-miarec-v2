@@ -1,0 +1,10 @@
+---
+# One container per tier. The components connect over the scenario network.
+- name: Set install variables
+  import_playbook: ../shared/install-vars.yml
+
+- name: Set the container address
+  import_playbook: ../shared/container-address.yml
+
+- name: Run provision-all playbook
+  import_playbook: ../../provision-all.yml
