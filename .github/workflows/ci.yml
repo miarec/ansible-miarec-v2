@@ -1,0 +1,56 @@
+---
+name: CI
+'on':
+  pull_request:
+  push:
+    branches:
+      - master
+    paths-ignore:
+      - '**.md'
+  # Monthly, to catch changes in the roles, which roles/requirements.yml does not pin
+  schedule:
+    - cron: "30 7 1 * *"
+  workflow_dispatch:
+
+jobs:
+  lint:
+    name: lint
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v4
+
+      - name: Run yamllint
+        run: uv run yamllint .
+
+      # ansible-lint installs the roles and collections from
+      # roles/requirements.yml and collections/requirements.yml.
+      - name: Run ansible-lint
+        run: uv run ansible-lint
+
+  molecule:
+    name: molecule-${{ matrix.scenario }}
+    runs-on: ubuntu-22.04
+    strategy:
+      fail-fast: false
+      matrix:
+        scenario:
+          - default
+          - decoupled
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v4
+
+      # The dependency step of Molecule installs the roles and collections
+      # from roles/requirements.yml and collections/requirements.yml.
+      - name: Run molecule tests
+        run: uv run molecule test -s ${{ matrix.scenario }}
+        env:
+          PY_COLORS: '1'
+          ANSIBLE_FORCE_COLOR: '1'
