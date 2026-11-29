@@ -4,7 +4,7 @@ This file guides coding agents that work in this repository.
 
 ## Project overview
 
-The repository holds Ansible playbooks that deploy the MiaRec call recording applications on Linux. The Molecule tests run on Ubuntu 24.04.
+The repository holds Ansible playbooks that deploy the MiaRec call recording applications on Linux. The Molecule tests run on Ubuntu 24.04 and RHEL 8.
 
 The roles come from separate repositories. `roles/requirements.yml` lists them, and Ansible AWX installs them from that file. Keep the roles in that file, without version pins. `ansible-galaxy` installs them into `roles.galaxy/`, the `roles_path` of `ansible.cfg`. Never commit `roles.galaxy/`. Never put role copies into `roles/`, because Ansible searches the `roles/` directory next to a playbook before `roles_path`.
 
@@ -27,20 +27,25 @@ uv run pre-commit run --all-files
 # Run the Molecule scenarios
 uv run molecule test -s default
 uv run molecule test -s decoupled
+
+# Run a scenario on another distro
+MOLECULE_DISTRO=rhel8 uv run molecule test -s default
 ```
 
 ### Molecule
 
 The repository has two scenarios:
 
-- `default`: all components in one container, `ansible-miarec-v2-default`.
-- `decoupled`: one container per tier on the `ansible-miarec-v2-dec` network. The containers are `ansible-miarec-v2-dec-db`, `-redis`, `-web`, `-celery`, and `-rec`.
+- `default`: all components in one container, `ansible-miarec-v2-<distro>`.
+- `decoupled`: one container per tier on the `ansible-miarec-v2-dec-<distro>` network. The containers are `ansible-miarec-v2-dec-db-<distro>`, `-redis-<distro>`, `-web-<distro>`, `-celery-<distro>`, and `-rec-<distro>`.
 
-`.config/molecule/config.yml` holds the settings that both scenarios share. Molecule merges it into each `molecule.yml`. The shared plays live in `molecule/shared/`, and the Testinfra tests of both scenarios live in `molecule/shared/tests/`. The tests check observable behavior, such as running services, open ports, and the `/health` endpoints. They never read configuration files.
+`MOLECULE_DISTRO` selects the image `ghcr.io/miarec/<distro>-systemd:latest`, default `ubuntu2404`. CI runs both scenarios on `ubuntu2404` and `rhel8`. Both scenarios pass on these two values. The CI of `ansible-miarec` also tests `ubuntu2204`, `rockylinux8`, `rockylinux9`, `rhel7`, and `rhel9`, but these values are untested in this repository. Keep the RedHat and RHEL 7 branches in `molecule/shared/` and in the tests. Molecule keeps one state directory per scenario for every distro, so destroy the containers with the `MOLECULE_DISTRO` value that created them.
+
+`.config/molecule/config.yml` holds the settings that both scenarios share. Molecule merges it into each `molecule.yml`. The shared plays live in `molecule/shared/`. Among them, `prepare.yml` prepares the RedHat-based containers. The Testinfra tests of both scenarios live in `molecule/shared/tests/`. The tests check observable behavior, such as running services, open ports, and the `/health` endpoints. They never read configuration files.
 
 The Molecule dependency step installs the roles and collections from `roles/requirements.yml` and `collections/requirements.yml`. The scenarios skip the `letsencrypt` tag, because Let's Encrypt cannot issue a certificate for a container.
 
-`MOLECULE_MIARECWEB_VERSION`, `MOLECULE_MIAREC_VERSION`, and `MOLECULE_MIAREC_LIVEMON_VERSION` set the application versions. The defaults are in `.config/molecule/config.yml`.
+`MOLECULE_MIARECWEB_VERSION`, `MOLECULE_MIAREC_VERSION`, `MOLECULE_MIAREC_LIVEMON_VERSION`, and `MOLECULE_POSTGRESQL_VERSION` set the component versions. The defaults are in `.config/molecule/config.yml`. `MOLECULE_PYTHON_VERSION` sets the Python version on the RedHat-based distros.
 
 ### Run the playbooks
 

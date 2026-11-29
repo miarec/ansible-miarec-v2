@@ -100,16 +100,18 @@ To run the git hooks on every file, run `uv run pre-commit run --all-files`.
 
 ## Run the tests
 
-The Molecule scenarios deploy the playbooks to Docker containers that run Ubuntu 24.04 and systemd. Then they run Testinfra tests against the containers. You need Docker.
+The Molecule scenarios deploy the playbooks to Docker containers that run systemd. Then they run Testinfra tests against the containers. You need Docker.
+
+`MOLECULE_DISTRO` selects the operating system of the containers. The default is `ubuntu2404`. Each value names an image, `ghcr.io/miarec/<distro>-systemd:latest`, and the container and network names end with the value.
 
 | Scenario | Containers |
 |---|---|
-| `default` | `ansible-miarec-v2-default` runs all components. |
-| `decoupled` | One container for each tier, on the `ansible-miarec-v2-dec` network: `ansible-miarec-v2-dec-db`, `-redis`, `-web`, `-celery`, and `-rec`. |
+| `default` | `ansible-miarec-v2-<distro>` runs all components. |
+| `decoupled` | One container for each tier, on the `ansible-miarec-v2-dec-<distro>` network: `ansible-miarec-v2-dec-db-<distro>`, `-redis-<distro>`, `-web-<distro>`, `-celery-<distro>`, and `-rec-<distro>`. |
 
 ```bash
 uv run molecule test -s default
-uv run molecule test -s decoupled
+MOLECULE_DISTRO=rhel8 uv run molecule test -s decoupled
 ```
 
 `molecule test` creates the containers and runs the playbooks. It runs the playbooks a second time to check that nothing changes, runs the tests, and removes the containers. To keep the containers between steps, run the steps one at a time:
@@ -120,13 +122,27 @@ uv run molecule verify -s decoupled
 uv run molecule destroy -s decoupled
 ```
 
-Before it runs the playbooks, Molecule installs the roles from `roles/requirements.yml` into `roles.galaxy/`, and the collections from `collections/requirements.yml`. The scenarios skip the `letsencrypt` tag, because Let's Encrypt cannot issue a certificate for a container. `.config/molecule/config.yml` holds the settings that both scenarios share.
+Molecule keeps the state of a scenario in one directory for every distro. Before you switch `MOLECULE_DISTRO`, run `molecule destroy` with the value that created the containers. To run two distros of one scenario at the same time, give each run its own `MOLECULE_EPHEMERAL_DIRECTORY`.
 
-To test other application versions, set these environment variables. The defaults are in `.config/molecule/config.yml`.
+Before it runs the playbooks, Molecule installs the roles from `roles/requirements.yml` into `roles.galaxy/`, and the collections from `collections/requirements.yml`. On the RedHat-based distros, the prepare step installs Python 3.12. On RHEL 7, the scenarios build Python 3.11 and sox from source. The scenarios skip the `letsencrypt` tag, because Let's Encrypt cannot issue a certificate for a container. `.config/molecule/config.yml` holds the settings that both scenarios share.
 
-- `MOLECULE_MIARECWEB_VERSION`
-- `MOLECULE_MIAREC_VERSION`
-- `MOLECULE_MIAREC_LIVEMON_VERSION`
+### Tested distros
+
+Both scenarios pass on `ubuntu2404` and `rhel8`, the two values that CI runs. The other values are untested in this repository.
+
+The CI of the `ansible-miarec` repository, which deploys the same roles, tests more values:
+
+- `default` scenario: `ubuntu2204`, `ubuntu2404`, `rockylinux8`, `rockylinux9`, `rhel7`, `rhel8`, and `rhel9`.
+- `decoupled` scenario: `ubuntu2404`, `rockylinux9`, `rhel7`, `rhel8`, and `rhel9`.
+
+### Test variables
+
+These environment variables change what the scenarios deploy. The defaults are in `.config/molecule/config.yml` and `molecule/shared/install-vars.yml`.
+
+- `MOLECULE_DISTRO`: the operating system of the containers, default `ubuntu2404`.
+- `MOLECULE_MIARECWEB_VERSION`, `MOLECULE_MIAREC_VERSION`, and `MOLECULE_MIAREC_LIVEMON_VERSION`: the application versions.
+- `MOLECULE_POSTGRESQL_VERSION`: the PostgreSQL version, default `15`.
+- `MOLECULE_PYTHON_VERSION`: the Python version. By default, the scenarios use the system Python on Ubuntu, Python 3.12 on the RedHat-based distros, and Python 3.11.16 on RHEL 7.
 
 ### What the tests check
 
