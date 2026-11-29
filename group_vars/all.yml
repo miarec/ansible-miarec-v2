@@ -17,6 +17,13 @@ miarecweb_db_user: "{{ miarec_db_user }}"
 miarecweb_db_password: "{{ miarec_db_password }}"
 miarecweb_db_port: "{{ miarec_db_port }}"
 
+# The hosts that connect to the database and Redis. prepare-hosts.yml allows
+# them in pg_hba.conf and in PGBouncer, and binds Redis to all interfaces when
+# one of them is another host. A host in several groups counts once.
+miarec_client_hosts: >-
+  {{ (groups['web'] | default([]) + groups['celery'] | default([])
+  + groups['celerybeat'] | default([]) + groups['recorder'] | default([])) | unique }}
+
 # -------------------------------
 # PGBouncer settings
 # -------------------------------

@@ -42,14 +42,17 @@
     - name: Discover Sox path when installed from package
       when: not sox_install_from_source|bool
       block:
+        # prepare-hosts.yml installs sox on the Celery hosts only
         - name: Check if sox is installed
           command: which sox
           register: _installed_sox_path
           changed_when: false
+          failed_when: false
 
         - name: Set path to sox
           set_fact:
             sox_path: "{{ _installed_sox_path.stdout }}"
+          when: _installed_sox_path.rc == 0
 
     - debug: var=miarecweb_db_host
     - debug: var=miarecweb_redis_host
@@ -75,7 +78,10 @@
         miarec_db_host: "{{ hostvars[groups.db.0].private_ip_address }}"
         miarec_redis_host: "{{ hostvars[groups.redis.0].private_ip_address }}"
         miarec_http_call_events_host: "{{ hostvars[groups.web.0].private_ip_address }}"
-        miarec_rest_api_permitted_hosts: "{{ groups['web'] | map('extract', hostvars, ['private_ip_address']) | join(';') }}"
+        # MiaRec Web calls the REST API from the web and Celery hosts
+        miarec_rest_api_permitted_hosts: >-
+          {{ (groups['web'] + groups['celery'] | default([]))
+          | map('extract', hostvars, ['private_ip_address']) | unique | join(';') }}
 
     - debug: var=miarec_db_host
     - debug: var=miarec_redis_host
