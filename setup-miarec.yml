@@ -21,24 +21,6 @@
         miarecweb_install_celerybeat: "{{ 'celerybeat' in group_names }}"
         python_install_from_source: "{{ python_install_from_source|default(true)|bool }}"
 
-    - name: Discover Python3 version when installed from package
-      when: not python_install_from_source|bool
-      block:
-        - name: Get package installed python3 version
-          command: python3 --version
-          register: _installed_python_version
-          changed_when: false
-
-        - name: Get python install directory
-          command: which python3
-          register: _installed_python_install_dir
-          changed_when: false
-
-        - name: Set Python3 version and Install Directory
-          set_fact:
-            python_version: "{{ _installed_python_version.stdout | split(' ') | last }}"
-            python_install_dir: "{{ _installed_python_install_dir.stdout | split('/bin') | first }}"
-
     - name: Discover Sox path when installed from package
       when: not sox_install_from_source|bool
       block:
@@ -56,7 +38,6 @@
 
     - debug: var=miarecweb_db_host
     - debug: var=miarecweb_redis_host
-    - debug: var=python_verison
     - debug: var=sox_path
 
   roles:
