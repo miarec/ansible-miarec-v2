@@ -1,0 +1,54 @@
+---
+# Molecule merges this file into the molecule.yml of every scenario.
+
+# Install the roles and collections from the requirements files of the
+# repository. The roles go to roles.galaxy/, the roles_path of ansible.cfg, so
+# Molecule and ansible-playbook use the same copies. ansible-galaxy skips a
+# role that roles.galaxy/ already has.
+dependency:
+  name: shell
+  command: >-
+    ansible-galaxy role install
+    --role-file ${MOLECULE_PROJECT_DIRECTORY}/roles/requirements.yml
+    --roles-path ${MOLECULE_PROJECT_DIRECTORY}/roles.galaxy
+    && ansible-galaxy collection install
+    --requirements-file ${MOLECULE_PROJECT_DIRECTORY}/collections/requirements.yml
+
+# The prerun installs the same files to a cache that ansible-playbook does not
+# read. The dependency step above replaces it.
+prerun: false
+
+driver:
+  name: docker
+
+provisioner:
+  name: ansible
+  options:
+    # The first two are the default of Molecule. Let's Encrypt cannot issue a
+    # certificate for a container.
+    skip-tags: molecule-notest,notest,letsencrypt
+  # The roles run the services as root by default. Run them as dedicated
+  # users here, so the scenarios check file ownership and permissions.
+  inventory:
+    group_vars:
+      all:
+        miarec_bin_user: miarec
+        miarec_bin_group: miarec
+        miarecweb_celery_user: celery
+        miarecweb_celery_group: miarec
+        miarec_livemon_bin_user: miarec
+        miarec_livemon_bin_group: miarec
+  env:
+    # Molecule writes its own ansible.cfg, so set the roles_path of ansible.cfg here.
+    ANSIBLE_ROLES_PATH: ${MOLECULE_PROJECT_DIRECTORY}/roles.galaxy
+    MIARECWEB_VERSION: ${MOLECULE_MIARECWEB_VERSION:-"2026.8.24.1214"}
+    MIAREC_VERSION: ${MOLECULE_MIAREC_VERSION:-"2026.11.15.0"}
+    MIAREC_LIVEMON_VERSION: ${MOLECULE_MIAREC_LIVEMON_VERSION:-"0.1.0.183"}
+
+verifier:
+  name: testinfra
+  # The tests of every scenario. They read the provisioner environment above.
+  directory: ../shared/tests
+  options:
+    s: true
+    verbose: true

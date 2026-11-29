@@ -1,0 +1,20 @@
+---
+# Install variables that every scenario uses. The scenario converge.yml imports
+# this playbook first.
+#
+# The group_vars of the playbooks take precedence over the inventory, so set the
+# variables as facts. The versions come from the provisioner environment in each
+# molecule.yml, where the tests read them too.
+- name: Set install variables
+  hosts: all
+  gather_facts: false
+
+  tasks:
+    - name: Set install variables
+      set_fact:
+        # All components run on one host. container-address.yml overrides it.
+        private_ip_address: 127.0.0.1
+        miarecweb_secret: secret
+        miarecweb_version: "{{ lookup('env', 'MIARECWEB_VERSION') }}"
+        miarec_version: "{{ lookup('env', 'MIAREC_VERSION') }}"
+        miarec_livemon_version: "{{ lookup('env', 'MIAREC_LIVEMON_VERSION') }}"

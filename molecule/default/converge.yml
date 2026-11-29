@@ -1,0 +1,7 @@
+---
+# All components on one container.
+- name: Set install variables
+  import_playbook: ../shared/install-vars.yml
+
+- name: Run provision-all playbook
+  import_playbook: ../../provision-all.yml
