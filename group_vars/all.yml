@@ -20,7 +20,7 @@ miarecweb_db_port: "{{ miarec_db_port }}"
 # -------------------------------
 # PGBouncer settings
 # -------------------------------
-install_pgbouncer: yes
+install_pgbouncer: true
 
 # -------------------------------
 # Redis settings
@@ -50,5 +50,3 @@ libmad_download_url: "https://miarec-download.s3.amazonaws.com/libmad-{{ libmad_
 libogg_download_url: "https://miarec-download.s3.amazonaws.com/libogg-{{ libogg_version }}.tar.gz"
 flac_download_url: "https://miarec-download.s3.amazonaws.com/flac-{{ flac_version }}.tar.xz"
 lame_download_url: "https://miarec-download.s3.amazonaws.com/lame-{{ lame_version }}.tar.gz"
-
-

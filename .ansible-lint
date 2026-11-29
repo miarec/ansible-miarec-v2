@@ -1,0 +1,14 @@
+---
+exclude_paths:
+  - .ansible/
+  - .venv/
+  - roles.galaxy/
+
+# The skip list of ansible-miarec, without its yaml[*] entries: .yamllint
+# configures the yaml rule, and `yamllint .` must pass on its own.
+skip_list:
+  - fqcn
+  - jinja[spacing]
+  - name[casing]
+  - name[missing]
+  - no-free-form

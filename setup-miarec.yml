@@ -22,33 +22,34 @@
         python_install_from_source: "{{ python_install_from_source|default(true)|bool }}"
 
     - name: Discover Python3 version when installed from package
-      block:
-      - name: Get package installed python3 version
-        shell: python3 --version
-        register: _installed_python_version
-
-      - name: Get python install directory
-        shell: which python3
-        register: _installed_python_install_dir
-
-      - name: Set Python3 version and Install Directory
-        set_fact:
-          python_version: "{{ _installed_python_version.stdout | split(' ') | last }}"
-          python_install_dir: "{{ _installed_python_install_dir.stdout | split('/bin') | first }}"
-
       when: not python_install_from_source|bool
+      block:
+        - name: Get package installed python3 version
+          command: python3 --version
+          register: _installed_python_version
+          changed_when: false
+
+        - name: Get python install directory
+          command: which python3
+          register: _installed_python_install_dir
+          changed_when: false
+
+        - name: Set Python3 version and Install Directory
+          set_fact:
+            python_version: "{{ _installed_python_version.stdout | split(' ') | last }}"
+            python_install_dir: "{{ _installed_python_install_dir.stdout | split('/bin') | first }}"
 
     - name: Discover Sox path when installed from package
-      block:
-      - name: Check if sox is installed
-        shell: which sox
-        register: _installed_sox_path
-
-      - name: Set path to sox
-        set_fact:
-          sox_path: "{{ _installed_sox_path.stdout }}"
-
       when: not sox_install_from_source|bool
+      block:
+        - name: Check if sox is installed
+          command: which sox
+          register: _installed_sox_path
+          changed_when: false
+
+        - name: Set path to sox
+          set_fact:
+            sox_path: "{{ _installed_sox_path.stdout }}"
 
     - debug: var=miarecweb_db_host
     - debug: var=miarecweb_redis_host
