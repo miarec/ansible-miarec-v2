@@ -32,7 +32,7 @@ jobs:
         run: uv run ansible-lint
 
   molecule:
-    name: molecule-${{ matrix.scenario }}
+    name: molecule-${{ matrix.scenario }}-${{ matrix.distro }}
     runs-on: ubuntu-22.04
     strategy:
       fail-fast: false
@@ -40,6 +40,10 @@ jobs:
         scenario:
           - default
           - decoupled
+        # A value is the name of an image ghcr.io/miarec/<distro>-systemd.
+        distro:
+          - ubuntu2404
+          - rhel8
     steps:
       - name: Check out the repository
         uses: actions/checkout@v4
@@ -54,3 +58,4 @@ jobs:
         env:
           PY_COLORS: '1'
           ANSIBLE_FORCE_COLOR: '1'
+          MOLECULE_DISTRO: ${{ matrix.distro }}
