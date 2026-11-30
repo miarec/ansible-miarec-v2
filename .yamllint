@@ -1,0 +1,23 @@
+---
+# The same rules as the internal yamllint config of ansible-lint, so that
+# `yamllint` and the yaml rule of `ansible-lint` report the same problems.
+extends: default
+
+ignore: |
+  .ansible/
+  .venv/
+  roles.galaxy/
+
+rules:
+  comments:
+    min-spaces-from-content: 1
+  comments-indentation: false
+  document-start: disable
+  line-length:
+    max: 160
+  braces:
+    min-spaces-inside: 0
+    max-spaces-inside: 1
+  octal-values:
+    forbid-implicit-octal: true
+    forbid-explicit-octal: true

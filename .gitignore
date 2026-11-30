@@ -1,3 +1,9 @@
 /host
+/hosts
 /*.ini
 roles.galaxy
+ansible.log
+*.retry
+**/__pycache__/
+/.venv/
+/.ansible/

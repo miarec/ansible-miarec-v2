@@ -1,0 +1,57 @@
+---
+# One container per tier, on one Docker network:
+#
+#   db      PostgreSQL and PGBouncer
+#   redis   Redis
+#   web     Apache, MiaRec Web, and live monitoring
+#   celery  Celery worker and Celery beat
+#   rec     call recorder
+#
+# Molecule merges .config/molecule/config.yml into this file. It holds the
+# settings that every scenario shares.
+platforms:
+  - &platform
+    name: ansible-miarec-v2-dec-db-${MOLECULE_DISTRO:-ubuntu2404}
+    groups:
+      - db
+    image: ghcr.io/miarec/${MOLECULE_DISTRO:-ubuntu2404}-systemd:latest
+    networks:
+      - name: ansible-miarec-v2-dec-${MOLECULE_DISTRO:-ubuntu2404}
+    # Run the CMD of the image, which starts systemd.
+    override_command: false
+    volumes:
+      - /sys/fs/cgroup:/sys/fs/cgroup:rw
+    cgroupns_mode: host
+    privileged: true
+    pre_build_image: true
+    keep_volumes: false
+
+  - <<: *platform
+    name: ansible-miarec-v2-dec-redis-${MOLECULE_DISTRO:-ubuntu2404}
+    groups:
+      - redis
+
+  - <<: *platform
+    name: ansible-miarec-v2-dec-web-${MOLECULE_DISTRO:-ubuntu2404}
+    groups:
+      - web
+      - livemon
+
+  - <<: *platform
+    name: ansible-miarec-v2-dec-celery-${MOLECULE_DISTRO:-ubuntu2404}
+    groups:
+      - celery
+      - celerybeat
+
+  - <<: *platform
+    name: ansible-miarec-v2-dec-rec-${MOLECULE_DISTRO:-ubuntu2404}
+    groups:
+      - recorder
+
+provisioner:
+  inventory:
+    group_vars:
+      all:
+        # The Celery host stands in for a monitoring service, so the tests can
+        # call the Celery health probe from a host other than the web host.
+        miarecweb_celery_probe_hosts: "{{ ['127.0.0.1', '::1'] + groups['celery'] | map('extract', hostvars, 'private_ip_address') | list }}"

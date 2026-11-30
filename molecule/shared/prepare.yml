@@ -1,0 +1,65 @@
+---
+# Prepare the RedHat-based containers. The Ubuntu containers need nothing here.
+- name: Prepare
+  hosts: all
+  become: true
+  vars:
+    molecule_python_version: "{{ lookup('env', 'MOLECULE_PYTHON_VERSION') | default('', true) }}"
+
+  tasks:
+    # The containers share the kernel with the host, which counts the processes
+    # of a uid across the host and every container. EL 7 limits each user to
+    # 4096 processes through PAM, and runuser applies that limit, so a check
+    # that runs as a service user fails when a host process with the same uid
+    # has thousands of threads.
+    - name: Lift the PAM process limit | EL 7
+      copy:
+        dest: /etc/security/limits.d/20-nproc.conf
+        content: |
+          # Molecule: the kernel counts the processes of a uid across the host and all containers.
+          *          soft    nproc     unlimited
+          root       soft    nproc     unlimited
+        mode: "0644"
+      when:
+        - ansible_facts['os_family'] == "RedHat"
+        - ansible_facts['distribution_major_version'] == '7'
+
+    # Testinfra socket checks need "ss" or "netstat" in the container. The
+    # RHEL 7 image has neither, and only the web tier pulls iproute in as a
+    # dependency, so install it on every RedHat host.
+    - name: Install iproute for Testinfra socket checks | RedHat
+      package:
+        name: iproute
+        state: present
+      when: ansible_facts['os_family'] == "RedHat"
+
+    # The python role installs only the generic python3, but Rocky/RHEL 9 ships
+    # with Python 3.9, while MiaRec Web needs Python 3.12. RHEL 7 has no
+    # packages for Python 3.10 or later, so install-vars.yml builds Python from
+    # source there.
+    - name: Install version-specific Python | RedHat
+      when:
+        - ansible_facts['os_family'] == "RedHat"
+        - ansible_facts['distribution_major_version'] != '7'
+      block:
+        - name: Set python_version when not already set | Rocky/RHEL only
+          set_fact:
+            python_version: "{{ molecule_python_version | default('3.12', true) }}"
+
+        - name: Python | Parse version
+          set_fact:
+            _python_major_minor: "{{ '.'.join(python_version.split('.')[:2]) }}"
+
+        - name: Python | Install EPEL repository
+          yum:
+            name: epel-release
+            state: present
+          when: ansible_facts['distribution'] != "RedHat"
+
+        - name: "Python | Install Python packages {{ _python_major_minor }}"
+          package:
+            name:
+              - "python{{ _python_major_minor }}"
+              - "python{{ _python_major_minor }}-devel"
+              - "python{{ _python_major_minor }}-pip"
+            state: present

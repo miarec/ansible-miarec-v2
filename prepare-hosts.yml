@@ -39,7 +39,7 @@
           type: host
           database: "{{ miarec_db_name }}"
           method: 'md5'
-      with_items: "{{ groups.recorder + groups.web }}"
+      with_items: "{{ miarec_client_hosts }}"
       when: not install_pgbouncer | default(False) | bool and hostvars[item].private_ip_address != hostvars[inventory_hostname].private_ip_address
       register: tmp_pg_hba_rules
 
@@ -110,7 +110,7 @@
           type: host
           database: "{{ miarec_db_name }},pgbouncer"
           method: 'md5'
-      with_items: "{{ groups.recorder + groups.web }}"
+      with_items: "{{ miarec_client_hosts }}"
       when: install_pgbouncer | default(False) | bool and hostvars[item].private_ip_address != hostvars[inventory_hostname].private_ip_address
       register: tmp_pg_hba_rules
 
@@ -162,10 +162,10 @@
       include_vars: override_vars/custom.yml
       failed_when: false
 
-    - name: Define ip_address recorder and web hosts
+    - name: Define ip_address of client hosts
       set_fact:
         ip_address: "{{ hostvars[item].private_ip_address }}"
-      with_items: "{{ groups.recorder + groups.web }}"
+      with_items: "{{ miarec_client_hosts }}"
       when: hostvars[item].private_ip_address != hostvars[inventory_hostname].private_ip_address
       register: tmp_ip_addresses
 
@@ -256,7 +256,7 @@
         # Translate full python_version (3.10.5) to the MAJOR.MINOR value, like "3.10"
         # Will set "certbot_python" to "python3.10"
         certbot_python: "python{{ python_version|regex_replace('(\\d+\\.\\d+)\\..*$', '\\1') }}"
-      when: 
+      when:
         - python_version is defined
         - python_install_from_source|default(true)|bool
   roles:
