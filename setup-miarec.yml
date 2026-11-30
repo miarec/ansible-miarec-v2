@@ -74,6 +74,32 @@
 
 
 # ------------------------------------------------
+# Deploy MiaRec Screen Controller
+# ------------------------------------------------
+- name: Deploy MiaRec Screen Controller
+  hosts: screen
+  pre_tasks:
+    - name: Include custom vars
+      include_vars: override_vars/custom.yml
+      failed_when: false
+
+    - set_fact:
+        miarec_db_host: "{{ hostvars[groups.db.0].private_ip_address }}"
+        miarec_redis_host: "{{ hostvars[groups.redis.0].private_ip_address }}"
+        # MiaRec Web calls the REST API from the web and Celery hosts
+        miarec_rest_api_permitted_hosts: >-
+          {{ (groups['web'] + groups['celery'] | default([]))
+          | map('extract', hostvars, ['private_ip_address']) | unique | join(';') }}
+
+    - debug: var=miarec_db_host
+    - debug: var=miarec_redis_host
+    - debug: var=miarec_rest_api_permitted_hosts
+  roles:
+    - role: 'miarec-screen'
+  tags: 'miarec-screen'
+
+
+# ------------------------------------------------
 # Deploy MiaRec Live Monitoring
 # ------------------------------------------------
 - name: Deploy MiaRec Live Monitoring
