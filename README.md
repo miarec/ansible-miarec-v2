@@ -8,7 +8,7 @@ These playbooks deploy the MiaRec call recording applications on Linux hosts. Fo
 |---|---|
 | `provision-all.yml` | Runs `prepare-hosts.yml` and then `setup-miarec.yml`. |
 | `prepare-hosts.yml` | Installs PostgreSQL, PGBouncer, Redis, Apache, Python, and sox, and requests Let's Encrypt certificates for the web hosts. |
-| `setup-miarec.yml` | Deploys MiaRec Web with its Celery workers, the MiaRec call recorder, and live monitoring. |
+| `setup-miarec.yml` | Deploys MiaRec Web with its Celery workers, the MiaRec call recorder, the screen recording controller, and live monitoring. |
 | `change-db-password.yml` | Sets a new password for the database user of the applications, and updates the applications. |
 | `disable-selinux.yml` | Disables SELinux. |
 
@@ -16,7 +16,6 @@ PGBouncer is optional. To connect the applications to PostgreSQL directly, set `
 
 The roles live in their own repositories. `roles/requirements.yml` lists the roles, and Ansible AWX installs them from that file. The file does not pin role versions, so each install gets the newest version of each role. `collections/requirements.yml` lists the Ansible collections that the playbooks use.
 
-`roles/requirements.yml` also lists the `miarec-screen` role, but no playbook deploys the screen recording controller.
 
 ## Inventory groups
 
@@ -30,13 +29,14 @@ The playbooks deploy each component to the hosts of one inventory group:
 | `celery` | Celery workers |
 | `celerybeat` | Celery beat scheduler |
 | `recorder` | MiaRec call recorder |
+| `screen` | Screen recording controller |
 | `livemon` | Live monitoring |
 
 One host can belong to several groups. Every host must define `private_ip_address`, and the components connect to each other at these addresses. The playbooks also use the addresses to open each service to the hosts that need it:
 
-- PostgreSQL and PGBouncer accept the application user from the web, Celery, and recorder hosts.
+- PostgreSQL and PGBouncer accept the application user from the web, Celery, recorder, and screen controller hosts.
 - Redis listens on all interfaces when one of these hosts is another host. Otherwise, it listens on `127.0.0.1` only.
-- The recorder REST API answers the web and Celery hosts.
+- The REST APIs of the recorder and the screen controller answer the web and Celery hosts.
 
 The Let's Encrypt play needs `certbot_domain` or `certbot_domains` on the web hosts.
 
@@ -107,7 +107,7 @@ The Molecule scenarios deploy the playbooks to Docker containers that run system
 | Scenario | Containers |
 |---|---|
 | `default` | `ansible-miarec-v2-<distro>` runs all components. |
-| `decoupled` | One container for each tier, on the `ansible-miarec-v2-dec-<distro>` network: `ansible-miarec-v2-dec-db-<distro>`, `-redis-<distro>`, `-web-<distro>`, `-celery-<distro>`, and `-rec-<distro>`. |
+| `decoupled` | One container for each tier, on the `ansible-miarec-v2-dec-<distro>` network: `ansible-miarec-v2-dec-db-<distro>`, `-redis-<distro>`, `-web-<distro>`, `-celery-<distro>`, `-rec-<distro>`, and `-screen-<distro>`. |
 
 ```bash
 uv run molecule test -s default
@@ -140,7 +140,7 @@ The CI of the `ansible-miarec` repository, which deploys the same roles, tests m
 These environment variables change what the scenarios deploy. The defaults are in `.config/molecule/config.yml` and `molecule/shared/install-vars.yml`.
 
 - `MOLECULE_DISTRO`: the operating system of the containers, default `ubuntu2404`.
-- `MOLECULE_MIARECWEB_VERSION`, `MOLECULE_MIAREC_VERSION`, and `MOLECULE_MIAREC_LIVEMON_VERSION`: the application versions.
+- `MOLECULE_MIARECWEB_VERSION`, `MOLECULE_MIAREC_VERSION`, `MOLECULE_MIAREC_SCREEN_VERSION`, and `MOLECULE_MIAREC_LIVEMON_VERSION`: the application versions.
 - `MOLECULE_POSTGRESQL_VERSION`: the PostgreSQL version, default `15`.
 - `MOLECULE_PYTHON_VERSION`: the Python version. By default, the scenarios use the system Python on Ubuntu, Python 3.12 on the RedHat-based distros, and Python 3.11.16 on RHEL 7.
 
@@ -151,8 +151,8 @@ The tests in `molecule/shared/tests/` treat the components as black boxes and ne
 - The services run and listen on their ports. A port is open on all interfaces only when another host connects to it.
 - The services run as dedicated users. The roles run the services as root by default, so `.config/molecule/config.yml` sets the users.
 - MiaRec Web reaches PostgreSQL and Redis. Its `/health` endpoint reports both as `ok`, and a Celery worker runs a task that the web host sends.
-- The recorder registers its start in the database, and its `/health` endpoint reports the database and Redis as `ok`.
-- The recorder REST API answers the web and Celery hosts and rejects other hosts.
+- The recorder and the screen controller register their start in the database. Their `/health` endpoints report the database and Redis as `ok`.
+- The REST APIs of the recorder and the screen controller answer the web and Celery hosts and reject other hosts.
 - The PostgreSQL administrator cannot log in without a password, and the application user logs in with its password only.
 
 The `default` scenario skips the tests that need a second host.

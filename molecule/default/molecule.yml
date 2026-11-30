@@ -13,6 +13,7 @@ platforms:
       - celery
       - celerybeat
       - recorder
+      - screen
       - livemon
     # Run the CMD of the image, which starts systemd.
     override_command: false

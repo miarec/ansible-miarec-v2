@@ -22,7 +22,8 @@ miarecweb_db_port: "{{ miarec_db_port }}"
 # one of them is another host. A host in several groups counts once.
 miarec_client_hosts: >-
   {{ (groups['web'] | default([]) + groups['celery'] | default([])
-  + groups['celerybeat'] | default([]) + groups['recorder'] | default([])) | unique }}
+  + groups['celerybeat'] | default([]) + groups['recorder'] | default([])
+  + groups['screen'] | default([])) | unique }}
 
 # -------------------------------
 # PGBouncer settings

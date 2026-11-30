@@ -37,7 +37,7 @@ MOLECULE_DISTRO=rhel8 uv run molecule test -s default
 The repository has two scenarios:
 
 - `default`: all components in one container, `ansible-miarec-v2-<distro>`.
-- `decoupled`: one container per tier on the `ansible-miarec-v2-dec-<distro>` network. The containers are `ansible-miarec-v2-dec-db-<distro>`, `-redis-<distro>`, `-web-<distro>`, `-celery-<distro>`, and `-rec-<distro>`.
+- `decoupled`: one container per tier on the `ansible-miarec-v2-dec-<distro>` network. The containers are `ansible-miarec-v2-dec-db-<distro>`, `-redis-<distro>`, `-web-<distro>`, `-celery-<distro>`, `-rec-<distro>`, and `-screen-<distro>`.
 
 `MOLECULE_DISTRO` selects the image `ghcr.io/miarec/<distro>-systemd:latest`, default `ubuntu2404`. CI runs both scenarios on `ubuntu2404` and `rhel8`. Both scenarios pass on these two values. The CI of `ansible-miarec` also tests `ubuntu2204`, `rockylinux8`, `rockylinux9`, `rhel7`, and `rhel9`, but these values are untested in this repository. Keep the RedHat and RHEL 7 branches in `molecule/shared/` and in the tests. Molecule keeps one state directory per scenario for every distro, so destroy the containers with the `MOLECULE_DISTRO` value that created them.
 
@@ -45,7 +45,7 @@ The repository has two scenarios:
 
 The Molecule dependency step installs the roles and collections from `roles/requirements.yml` and `collections/requirements.yml`. The scenarios skip the `letsencrypt` tag, because Let's Encrypt cannot issue a certificate for a container.
 
-`MOLECULE_MIARECWEB_VERSION`, `MOLECULE_MIAREC_VERSION`, `MOLECULE_MIAREC_LIVEMON_VERSION`, and `MOLECULE_POSTGRESQL_VERSION` set the component versions. The defaults are in `.config/molecule/config.yml`. `MOLECULE_PYTHON_VERSION` sets the Python version on the RedHat-based distros.
+`MOLECULE_MIARECWEB_VERSION`, `MOLECULE_MIAREC_VERSION`, `MOLECULE_MIAREC_SCREEN_VERSION`, `MOLECULE_MIAREC_LIVEMON_VERSION`, and `MOLECULE_POSTGRESQL_VERSION` set the component versions. The defaults are in `.config/molecule/config.yml`. `MOLECULE_PYTHON_VERSION` sets the Python version on the RedHat-based distros.
 
 ### Run the playbooks
 
@@ -58,7 +58,7 @@ ansible-playbook -i <inventory> provision-all.yml
 
 # Or separately
 ansible-playbook -i <inventory> prepare-hosts.yml   # PostgreSQL, PGBouncer, Redis, Apache, Python, sox, Let's Encrypt
-ansible-playbook -i <inventory> setup-miarec.yml    # MiaRec Web, Celery, recorder, live monitoring
+ansible-playbook -i <inventory> setup-miarec.yml    # MiaRec Web, Celery, recorder, screen controller, live monitoring
 ```
 
 ## Architecture
@@ -67,11 +67,9 @@ ansible-playbook -i <inventory> setup-miarec.yml    # MiaRec Web, Celery, record
 
 - `provision-all.yml` imports `prepare-hosts.yml` and `setup-miarec.yml`.
 - `prepare-hosts.yml` installs PostgreSQL, PGBouncer (when `install_pgbouncer` is true), Redis, Apache, Python, and sox, and requests Let's Encrypt certificates.
-- `setup-miarec.yml` deploys MiaRec Web with Celery (role `miarecweb`), the call recorder (role `miarec`), and live monitoring (role `miarec_livemon`).
+- `setup-miarec.yml` deploys MiaRec Web with Celery (role `miarecweb`), the call recorder (role `miarec`), the screen recording controller (role `miarec-screen`), and live monitoring (role `miarec_livemon`).
 - `change-db-password.yml` sets a new database password and updates the applications.
 - `disable-selinux.yml` disables SELinux.
-
-No playbook deploys the screen recording controller, although `roles/requirements.yml` lists the `miarec-screen` role.
 
 ### Inventory host groups
 
@@ -83,9 +81,10 @@ The playbooks expect these host groups:
 - `celery`: Celery workers
 - `celerybeat`: Celery beat scheduler
 - `recorder`: MiaRec call recorder
+- `screen`: screen recording controller
 - `livemon`: live monitoring
 
-Each host must define `private_ip_address`. The playbooks use it to connect the components. `miarec_client_hosts` in `group_vars/all.yml` lists the hosts that connect to the database and Redis. `prepare-hosts.yml` allows them in PostgreSQL and PGBouncer, and binds Redis to all interfaces when one of them is another host. The recorder REST API answers the web and Celery hosts.
+Each host must define `private_ip_address`. The playbooks use it to connect the components. `miarec_client_hosts` in `group_vars/all.yml` lists the hosts that connect to the database and Redis. `prepare-hosts.yml` allows them in PostgreSQL and PGBouncer, and binds Redis to all interfaces when one of them is another host. The REST APIs of the recorder and the screen controller answer the web and Celery hosts.
 
 ### Variables
 

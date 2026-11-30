@@ -18,6 +18,7 @@
         miarecweb_secret: secret
         miarecweb_version: "{{ lookup('env', 'MIARECWEB_VERSION') }}"
         miarec_version: "{{ lookup('env', 'MIAREC_VERSION') }}"
+        miarec_screen_version: "{{ lookup('env', 'MIAREC_SCREEN_VERSION') }}"
         miarec_livemon_version: "{{ lookup('env', 'MIAREC_LIVEMON_VERSION') }}"
         postgresql_version: "{{ lookup('env', 'POSTGRESQL_VERSION') }}"
 

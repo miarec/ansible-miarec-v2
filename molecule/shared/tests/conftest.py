@@ -21,6 +21,7 @@ runner = testinfra.utils.ansible_runner.AnsibleRunner(os.environ['MOLECULE_INVEN
 
 MIARECWEB_VERSION = os.environ.get("MIARECWEB_VERSION")
 MIAREC_VERSION = os.environ.get("MIAREC_VERSION")
+MIAREC_SCREEN_VERSION = os.environ.get("MIAREC_SCREEN_VERSION")
 POSTGRESQL_VERSION = os.environ.get("POSTGRESQL_VERSION")
 
 DB_NAME = "miarecdb"
@@ -32,14 +33,16 @@ POSTGRESQL_PORT = 5432
 DB_PORT = PGBOUNCER_PORT
 REDIS_PORT = 6379
 RECORDER_REST_PORT = 6088
+SCREEN_REST_PORT = 6089
 
-# The REST API user of the recorder. The role sets its allowed addresses. The
-# password is the default of the INI file that ships with the recorder.
+# The REST API user of the recorder and the screen controller. The roles set its
+# allowed addresses. The password is the default of the INI files that ship with
+# the applications.
 REST_USER = "webui"
 REST_PASSWORD = "password"
 
 # The groups whose hosts connect to the database and Redis
-CLIENT_GROUPS = ["web", "celery", "celerybeat", "recorder"]
+CLIENT_GROUPS = ["web", "celery", "celerybeat", "recorder", "screen"]
 
 MIARECWEB_PYTHON = "/opt/miarecweb/current/pyenv/bin/python"
 
