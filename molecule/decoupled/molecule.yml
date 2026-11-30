@@ -6,6 +6,7 @@
 #   web     Apache, MiaRec Web, and live monitoring
 #   celery  Celery worker and Celery beat
 #   rec     call recorder
+#   screen  screen recording controller
 #
 # Molecule merges .config/molecule/config.yml into this file. It holds the
 # settings that every scenario shares.
@@ -47,6 +48,11 @@ platforms:
     name: ansible-miarec-v2-dec-rec-${MOLECULE_DISTRO:-ubuntu2404}
     groups:
       - recorder
+
+  - <<: *platform
+    name: ansible-miarec-v2-dec-screen-${MOLECULE_DISTRO:-ubuntu2404}
+    groups:
+      - screen
 
 provisioner:
   inventory:

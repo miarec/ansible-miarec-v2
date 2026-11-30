@@ -36,6 +36,8 @@ provisioner:
       all:
         miarec_bin_user: miarec
         miarec_bin_group: miarec
+        miarec_screen_bin_user: miarec
+        miarec_screen_bin_group: miarec
         miarecweb_celery_user: celery
         miarecweb_celery_group: miarec
         miarec_livemon_bin_user: miarec
@@ -45,6 +47,7 @@ provisioner:
     ANSIBLE_ROLES_PATH: ${MOLECULE_PROJECT_DIRECTORY}/roles.galaxy
     MIARECWEB_VERSION: ${MOLECULE_MIARECWEB_VERSION:-"2026.8.24.1214"}
     MIAREC_VERSION: ${MOLECULE_MIAREC_VERSION:-"2026.11.15.0"}
+    MIAREC_SCREEN_VERSION: ${MOLECULE_MIAREC_SCREEN_VERSION:-"2026.11.15.0"}
     MIAREC_LIVEMON_VERSION: ${MOLECULE_MIAREC_LIVEMON_VERSION:-"0.1.0.183"}
     POSTGRESQL_VERSION: ${MOLECULE_POSTGRESQL_VERSION:-"15"}
 

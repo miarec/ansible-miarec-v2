@@ -45,7 +45,7 @@ def test_no_database(host):
 
 def test_no_application(host):
     """The Redis host carries no application in the decoupled scenario."""
-    if any(shares_host(host, group) for group in ["web", "celery", "recorder"]):
+    if any(shares_host(host, group) for group in ["web", "celery", "recorder", "screen"]):
         pytest.skip("An application runs on this host")
-    for comm in ["miarec", "celery", "miarec_livemon"]:
+    for comm in ["miarec", "miarec_screen", "celery", "miarec_livemon"]:
         assert host.run("ps -C %s", comm).rc != 0, f"{comm} must not run on the Redis host"
